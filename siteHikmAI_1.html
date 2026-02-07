@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HIKM AI | Intelligence in Motion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Inter:wght@300;400;700;900&display=swap');
+
+        :root {
+            --obsidian: #0f1012; /* Dark grey instead of deep black */
+            --cyber-blue: #00f2ff;
+            --electric-purple: #bc00ff;
+            --neon-green: #39ff14;
+            --nike-grey: #1a1a1c;
+        }
+
+        body {
+            background-color: var(--obsidian);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            cursor: none;
+            perspective: 1000px;
+        }
+
+        .tilted-panel {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 50px;
+            transform: perspective(1000px) rotateX(15deg) rotateY(-15deg);
+            transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+        }
+
+        .tilted-panel:hover {
+            transform: perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1.02);
+            border-color: var(--cyber-blue);
+            background: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 0 80px rgba(0, 242, 255, 0.15);
+        }
+
+        .tilted-panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 242, 255, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0;
+            transition: all 0.5s;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .tilted-panel:hover::before {
+            opacity: 1;
+            background-size: 40px 40px;
+            filter: drop-shadow(0 0 5px var(--cyber-blue));
+        }
+
+        .tilted-panel::after {
+            content: '';
+            position: absolute;
+            top: -100%;
+            left: -100%;
+            width: 300%;
+            height: 300%;
+            background: linear-gradient(45deg, transparent, rgba(0, 242, 255, 0.03), transparent);
+            transform: rotate(-45deg);
+            transition: 0.5s;
+            pointer-events: none;
+        }
+
+        .tilted-panel:hover::after {
+            top: 100%;
+            left: 100%;
+            transition: 1s;
+        }
+
+        .motion-trail {
+            position: relative;
+            display: inline-block;
+        }
+
+        .motion-trail::before,
+        .motion-trail::after {
+            content: attr(data-text);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0;
+            transition: all 0.3s;
+        }
+
+        .motion-trail::before {
+            color: var(--cyber-blue);
+            transform: translateX(-15px);
+            filter: blur(10px);
+        }
+
+        .motion-trail::after {
+            color: var(--electric-purple);
+            transform: translateX(15px);
+            filter: blur(10px);
+        }
+
+        .kinetic-word:hover .motion-trail::before,
+        .kinetic-word:hover .motion-trail::after {
+            opacity: 0.5;
+        }
+
+        .server-rack {
+            position: absolute;
+            background: linear-gradient(90deg, #111, #222);
+            border: 1px solid #333;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .font-sync {
+            font-family: 'Syncopate', sans-serif;
+        }
+
+        .glow-text {
+            text-shadow: 0 0 15px rgba(0, 242, 255, 0.4);
+        }
+
+        .nav-blur {
+            backdrop-filter: blur(20px);
+            background: rgba(2, 2, 5, 0.7);
+        }
+
+        .kinetic-word {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(30px) skewY(5deg);
+            filter: blur(10px);
+        }
+
+        .custom-cursor {
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none !important;
+            z-index: 9999999; /* Increased */
+            transition: transform 0.1s ease-out;
+            box-shadow: 0 0 15px 2px rgba(255, 255, 255, 0.8), 0 0 30px 5px rgba(0, 242, 255, 0.4);
+            /* Removed mix-blend-mode to avoid invisibility on certain backgrounds */
+        }
+
+        .cursor-glow {
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none !important;
+            z-index: 9999998; /* Increased */
+            transition: transform 0.2s ease-out;
+            /* Removed mix-blend-mode */
+        }
+
+        .cursor-trail {
+            width: 4px;
+            height: 4px;
+            background: rgba(0, 242, 255, 0.5);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none !important;
+            z-index: 9999997; /* Increased */
+            transition: all 0.5s ease-out;
+        }
+
+        body:hover .custom-cursor,
+        body:hover .cursor-glow {
+            opacity: 1;
+        }
+
+        .custom-cursor.active {
+            transform: scale(3);
+            background: var(--cyber-blue);
+        }
+
+        .data-stream {
+            position: absolute;
+            width: 2px;
+            height: 250px;
+            background: linear-gradient(to bottom, transparent, var(--cyber-blue), var(--electric-purple), #39ff14, transparent);
+            opacity: 0.4;
+            filter: blur(4px);
+            transform: skewY(-20deg);
+        }
+
+        .glitch-hover:hover {
+            animation: glitch 0.3s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--obsidian);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(var(--cyber-blue), var(--electric-purple));
+            border-radius: 10px;
+        }
+
+        /* WhatsApp Widget Styles */
+        .wa-widget {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+        }
+
+        .wa-button {
+            width: 60px;
+            height: 60px;
+            background: #25D366;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(37, 211, 102, 0.3);
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .wa-button:hover {
+            transform: scale(1.1);
+        }
+
+        .wa-chat-window {
+            position: absolute;
+            bottom: 80px;
+            right: 0;
+            width: 320px;
+            height: 450px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform-origin: bottom right;
+            transform: scale(0);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .wa-chat-window.active {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .wa-header {
+            background: rgba(37, 211, 102, 0.2);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .wa-bot-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--cyber-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .wa-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .wa-msg {
+            max-width: 85%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            line-height: 1.4;
+            animation: msg-pop 0.3s ease-out;
+        }
+
+        .wa-msg.bot {
+            background: rgba(255, 255, 255, 0.05);
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .wa-msg.system {
+            background: rgba(37, 211, 102, 0.1);
+            color: #25D366;
+            align-self: center;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        @keyframes msg-pop {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .wa-footer {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            gap: 10px;
+        }
+
+        .wa-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            border-radius: 10px;
+            padding: 8px 12px;
+            color: white;
+            font-size: 12px;
+            outline: none;
+        }
+
+        /* Floating UI Card Styles */
+        .floating-card, .service-floating-card {
+            transition: transform 0.1s ease-out;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .service-msg {
+            animation: msg-slide 0.5s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+
+        @keyframes msg-slide {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Phone Flow Section Styles */
+        .flow-container {
+            position: relative;
+            min-height: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .message-stream {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            z-index: 10;
+        }
+
+        .left-stream { align-items: flex-end; }
+        .right-stream { align-items: flex-start; }
+
+        .flow-bubble {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+            position: relative;
+            opacity: 0;
+            transform: translateY(20px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            max-width: 200px;
+        }
+
+        .flow-bubble.user {
+            border-right: 3px solid var(--cyber-blue);
+        }
+
+        .flow-bubble.bot {
+            border-left: 3px solid var(--neon-green);
+        }
+
+        .phone-mockup-wrap {
+            position: relative;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .connector-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .flow-line {
+            fill: none;
+            stroke-width: 2;
+            stroke-dasharray: 5 5;
+            opacity: 0.15;
+            transition: opacity 0.5s ease;
+        }
+
+        .flow-line.active {
+            opacity: 0.6;
+            stroke-dashoffset: 100;
+            animation: dash 3s linear infinite;
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .flow-particle {
+            filter: blur(2px);
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        @media (max-width: 1024px) {
+            .flow-container {
+                flex-direction: column;
+                height: auto;
+                gap: 60px;
+            }
+            .message-stream {
+                flex-direction: row;
+                width: 100%;
+                justify-content: center;
+                gap: 15px;
+            }
+            .flow-bubble {
+                max-width: 150px;
+                font-size: 9px;
+                padding: 10px 15px;
+            }
+            .connector-svg { display: none; }
+        }
+
+        .typing-dot {
+            width: 4px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 1px;
+            animation: typing 1s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 100% { transform: translateY(0); opacity: 0.2; }
+            50% { transform: translateY(-4px); opacity: 1; }
+        }
+        .flow-line.bot { stroke: var(--neon-green); }
+
+        .flow-particle {
+            fill: white;
+            filter: blur(1px);
+        }
+
+        .phone-mockup-wrap {
+            position: relative;
+            z-index: 10;
+        }
+
+        @keyframes typing {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .typing-dot {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 50%;
+            margin: 0 1px;
+            animation: typing 1s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        .flow-control {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 20;
+        }
+
+        .flow-control:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: var(--cyber-blue);
+        }
+
+        /* Modal Styles */
+        #ai-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 2, 5, 0.4);
+            backdrop-filter: blur(0px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        #ai-modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+            backdrop-filter: blur(20px);
+        }
+
+        .modal-glass {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            width: 90%;
+            max-width: 500px;
+            padding: 40px;
+            transform: scale(0.9) translateY(30px);
+            transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+            box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+        }
+
+        #ai-modal-overlay.active .modal-glass {
+            transform: scale(1) translateY(0);
+        }
+
+        .neon-input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .neon-input-group label {
+            display: block;
+            font-[9px] font-bold text-white/40 uppercase tracking-[0.3em] mb-3 ml-2;
+        }
+
+        .neon-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px 20px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .neon-input:focus {
+            border-color: var(--cyber-blue);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        select.neon-input {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 20px center;
+            background-size: 16px;
+        }
+
+        .pulse-submit {
+            width: 100%;
+            padding: 20px;
+            background: var(--cyber-blue);
+            color: black;
+            font-weight: 900;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            animation: btn-pulse 2s infinite;
+        }
+
+        @keyframes btn-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 242, 255, 0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(0, 242, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 242, 255, 0); }
+        }
+
+        .pulse-submit:hover {
+            transform: translateY(-2px);
+            background: white;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0.3;
+            transition: opacity 0.3s;
+        }
+
+        .close-modal:hover {
+            opacity: 1;
+        }
+
+        /* Case Study Card Styles */
+        .case-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 400px;
+        }
+
+        .case-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: var(--cyber-blue);
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+
+        .case-link {
+            font-[9px] font-bold tracking-[0.3em] uppercase text-white/40 transition-all duration-300;
+            opacity: 0;
+            transform: translateX(-10px);
+        }
+
+        .case-card:hover .case-link {
+            opacity: 1;
+            transform: translateX(0);
+            color: var(--cyber-blue);
+        }
+
+        .case-number {
+            font-[9px] font-bold text-white/20 tracking-[0.5em] mb-4 uppercase;
+        }
+
+        .case-tag {
+            font-[10px] font-bold text-[var(--cyber-blue)] tracking-widest uppercase mb-2;
+        }
+
+        .case-tech-tag {
+            font-[8px] font-bold text-white/40 border border-white/10 rounded-full px-3 py-1 uppercase tracking-wider;
+        }
+
+        .case-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyber-blue), transparent);
+            transform: scaleX(0);
+            transition: transform 0.5s ease;
+        }
+
+        /* Information Section (About & Services) */
+        section#services {
+            padding-top: 5rem;
+            padding-bottom: 5rem;
+        }
+
+        /* Portfolio Section */
+        section#portfolio {
+            padding-top: 5rem;
+            padding-bottom: 5rem;
+        }
+
+        /* CTA Section */
+        #cta-section {
+            padding-top: 5rem;
+            padding-bottom: 5rem;
+        }
+
+        @media (max-width: 768px) {
+            section {
+                padding-top: 4rem !important;
+                padding-bottom: 4rem !important;
+            }
+            .tilted-panel {
+                padding: 30px;
+                transform: none !important;
+            }
+            .case-card {
+                min-height: auto;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="custom-cursor" id="cursor"></div>
+    <div class="cursor-follower" id="cursor-follower"></div>
+
+    <!-- WhatsApp Widget -->
+    <div class="wa-widget">
+        <div class="wa-chat-window" id="wa-window">
+            <div class="wa-header">
+                <div class="wa-bot-avatar font-sync">HIKM</div>
+                <div>
+                    <div class="text-sm font-bold">HIKM AI BOT</div>
+                    <div class="text-[10px] text-[#25D366] animate-pulse">Online • Processing...</div>
+                </div>
+            </div>
+            <div class="wa-messages" id="wa-messages">
+                <!-- Dialogue will be injected here -->
+            </div>
+            <div class="wa-footer">
+                <input type="text" class="wa-input" placeholder="Type a message..." disabled>
+                <div class="w-8 h-8 bg-[#25D366] rounded-full flex items-center justify-center opacity-50">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </div>
+            </div>
+        </div>
+        <div class="wa-button" onclick="toggleWA()">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="white">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.038 3.284l-.542 2.317 2.138-.541c.952.614 1.967.935 3.135.935 3.181 0 5.767-2.587 5.768-5.767 0-3.18-2.587-5.766-5.768-5.766zm3.29 8.12c-.144.405-.833.778-1.156.827-.323.05-1.108.182-2.314-.316-1.547-.638-2.541-2.214-2.618-2.315-.077-.102-.622-.826-.622-1.576 0-.751.393-1.12.532-1.27.14-.15.304-.188.405-.188.102 0 .203.001.291.006.091.005.213-.035.333.254.12.289.412 1.002.449 1.077.037.075.062.162.012.262-.05.101-.075.163-.151.252-.076.088-.16.197-.229.264-.076.075-.156.157-.067.31.089.152.395.651.848 1.056.583.521 1.074.682 1.226.758.152.076.241.063.33-.04.089-.102.381-.444.483-.596.102-.152.203-.127.342-.076.139.051.876.413 1.028.489.152.076.254.114.291.177.037.064.037.369-.107.774z"/>
+            </svg>
+        </div>
+    </div>
+
+    <header class="fixed top-0 w-full z-50 px-6 md:px-12 py-6 flex justify-between items-center mix-blend-difference backdrop-blur-md bg-black/10">
+        <div class="flex items-center gap-4 group cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+            <div class="relative w-12 h-12 flex items-center justify-center overflow-hidden">
+                <!-- CLIENT LOGO PLACEHOLDER: Replace src with your uploaded logo file path -->
+                <img src="logo.png" alt="HIKM AI" class="w-full h-full object-contain grayscale group-hover:grayscale-0 transition-all duration-500 logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                <div class="hidden absolute inset-0 bg-[var(--cyber-blue)]/10 rounded-lg items-center justify-center font-sync font-black text-xs text-white border border-white/10">HIKM</div>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-sync font-black text-xl tracking-tighter text-white">HIKM AI</span>
+                <span class="text-[7px] tracking-[0.4em] text-white/40 uppercase font-bold mt-1">Systems // Almaty</span>
+            </div>
+        </div>
+        
+        <a href="https://wa.me/77478504881" class="px-8 py-3 bg-[var(--neon-green)] text-black font-black tracking-widest text-[10px] rounded-full hover:scale-110 transition-all duration-500 shadow-[0_0_20px_rgba(57,255,20,0.3)] uppercase">
+            WhatsApp Contact
+        </a>
+    </header>
+
+    <!-- Custom Cursor -->
+    <div class="custom-cursor"></div>
+    <div class="cursor-glow"></div>
+
+    <div id="canvas-container"></div>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="min-h-[85vh] py-20 flex flex-col justify-center items-center text-center px-4 relative pt-32 overflow-hidden">
+            <div class="z-10 relative">
+                <h2 class="text-[var(--cyber-blue)] font-sync tracking-[0.5em] text-[10px] md:text-[12px] mb-8 opacity-0 translate-y-4 hero-sub uppercase">HIKM AI: INTELLIGENCE UNLEASHED</h2>
+                <h1 class="text-4xl md:text-7xl lg:text-9xl font-black mb-8 leading-[1] tracking-tighter font-sync uppercase" id="hero-title">
+                    <span class="kinetic-word motion-trail" data-text="ВАШ БИЗНЕС">ВАШ БИЗНЕС</span> <br>
+                    <span class="kinetic-word text-transparent bg-clip-text bg-gradient-to-r from-[var(--cyber-blue)] via-white to-[var(--neon-green)] motion-trail" data-text="НА СКОРОСТИ ИИ">НА СКОРОСТИ ИИ</span>
+                </h1>
+                <p class="max-w-2xl mx-auto text-sm md:text-xl text-white/60 mb-14 opacity-0 translate-y-4 hero-desc font-bold tracking-[0.2em] uppercase">
+                    Сайты <span class="mx-4 text-white/20">|</span> Чат-боты <span class="mx-4 text-white/20">|</span> Парсеры
+                </p>
+                <div class="flex flex-col md:flex-row gap-8 justify-center items-center opacity-0 translate-y-4 hero-btns">
+                    <button onclick="openModal()" class="group relative px-14 py-6 overflow-hidden bg-white text-black font-black tracking-[0.3em] text-[10px] uppercase hover:bg-[var(--cyber-blue)] transition-colors duration-500">
+                        УЗНАТЬ ПОДРОБНЕЕ
+                    </button>
+                    <a href="https://wa.me/77478504881" class="text-[10px] font-bold tracking-[0.4em] text-white/50 hover:text-[#25D366] transition-colors flex items-center gap-3 group">
+                        <div class="w-8 h-[1px] bg-white/20 group-hover:w-12 transition-all"></div>
+                        СВЯЗАТЬСЯ В WHATSAPP
+                    </a>
+                </div>
+            </div>
+
+            <!-- Floating UI Cards (Hero) -->
+            <div class="absolute top-1/4 left-10 w-48 h-32 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 opacity-0 floating-card hidden lg:block" data-speed="0.05">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-2 h-2 bg-[#25D366] rounded-full"></div>
+                    <div class="text-[8px] font-bold uppercase tracking-wider text-white/60">Payment System</div>
+                </div>
+                <div class="space-y-2">
+                    <div class="h-1 w-full bg-white/10 rounded-full overflow-hidden">
+                        <div class="h-full bg-[#25D366] w-3/4 animate-[shimmer_2s_infinite]"></div>
+                    </div>
+                    <div class="text-[10px] font-mono text-[#25D366]">Status: Active</div>
+                </div>
+            </div>
+
+            <div class="absolute bottom-1/4 right-10 w-56 h-40 bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 opacity-0 floating-card hidden lg:block" data-speed="0.08">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-2 h-2 bg-[var(--cyber-blue)] rounded-full"></div>
+                    <div class="text-[8px] font-bold uppercase tracking-wider text-white/60">Data Parsing</div>
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                    <div class="h-8 bg-white/10 rounded animate-pulse"></div>
+                    <div class="h-8 bg-white/20 rounded animate-pulse [animation-delay:0.2s]"></div>
+                    <div class="h-8 bg-white/10 rounded animate-pulse [animation-delay:0.4s]"></div>
+                    <div class="h-8 bg-white/30 rounded animate-pulse [animation-delay:0.6s]"></div>
+                </div>
+                <div class="mt-4 text-[9px] font-mono text-[var(--cyber-blue)]">Processing: 89%</div>
+            </div>
+            
+            <div class="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-6 opacity-20">
+                <div class="w-[1px] h-24 bg-gradient-to-b from-white via-[var(--cyber-blue)] to-transparent"></div>
+            </div>
+        </section>
+
+        <!-- Information Section (About & Services) -->
+        <section id="services" class="py-20 px-6 md:px-12 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto z-10 relative">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- About Us Panel -->
+                    <div class="tilted-panel group">
+                        <div class="relative z-10">
+                            <div class="text-[var(--cyber-blue)] font-bold tracking-[0.3em] text-[10px] mb-4 uppercase">01 // О КОМПАНИИ</div>
+                            <h3 class="text-2xl md:text-4xl font-black font-sync mb-6 uppercase leading-tight">МЫ СОЗДАЕМ <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--cyber-blue)] to-white">БУДУЩЕЕ ИИ</span></h3>
+                            <p class="text-white/60 text-sm leading-relaxed mb-8 font-medium">
+                                HIKM AI — это технологический хаб в Алматы, специализирующийся на разработке высокопроизводительных ИИ-решений. Мы объединяем спортивную энергию Nike с глубокой технической экспертизой для масштабирования вашего бизнеса.
+                            </p>
+                            <div class="flex gap-6">
+                                <div class="flex flex-col">
+                                    <span class="text-2xl font-black text-white">50+</span>
+                                    <span class="text-[8px] text-white/40 uppercase tracking-widest">Проектов</span>
+                                </div>
+                                <div class="w-[1px] h-10 bg-white/10"></div>
+                                <div class="flex flex-col">
+                                    <span class="text-2xl font-black text-white">99%</span>
+                                    <span class="text-[8px] text-white/40 uppercase tracking-widest">Автоматизация</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Services Panel -->
+                    <div class="tilted-panel group">
+                        <div class="relative z-10">
+                            <div class="text-[var(--electric-purple)] font-bold tracking-[0.3em] text-[10px] mb-4 uppercase">02 // СЕРВИСЫ</div>
+                            <h3 class="text-2xl md:text-4xl font-black font-sync mb-6 uppercase leading-tight">НАШИ <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--electric-purple)] to-white">ТЕХНОЛОГИИ</span></h3>
+                            
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/5 hover:border-[var(--cyber-blue)]/30 transition-all group/item">
+                                    <div class="w-10 h-10 rounded-lg bg-[var(--cyber-blue)]/10 flex items-center justify-center text-[var(--cyber-blue)]">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-bold text-white uppercase tracking-wider">AI Чат-боты</div>
+                                        <div class="text-[10px] text-white/40">Умная автоматизация продаж 24/7</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/5 hover:border-[var(--electric-purple)]/30 transition-all group/item">
+                                    <div class="w-10 h-10 rounded-lg bg-[var(--electric-purple)]/10 flex items-center justify-center text-[var(--electric-purple)]">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-bold text-white uppercase tracking-wider">Парсинг Данных</div>
+                                        <div class="text-[10px] text-white/40">Мгновенный сбор и анализ цен</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Redesigned Phone Flow Section -->
+                <div class="mt-24 relative">
+                    <div class="flow-container">
+                        <!-- Left Side: User Input Stream -->
+                        <div class="message-stream left-stream" id="user-stream">
+                            <div class="flow-bubble user" data-index="0">Записаться на пробное <span class="ml-2">🎯</span></div>
+                            <div class="flow-bubble user" data-index="1">Узнать расписание <span class="ml-2">📅</span></div>
+                            <div class="flow-bubble user" data-index="2">Оплатить онлайн <span class="ml-2">💳</span></div>
+                        </div>
+
+                        <!-- Center: Phone Mockup -->
+                        <div class="phone-mockup-wrap phone-parallax" data-speed="0.05">
+                            <div class="relative w-[280px] h-[580px] bg-[#050505] rounded-[3rem] border-[8px] border-[#1a1a1a] shadow-2xl overflow-hidden group">
+                                <!-- Phone Notch -->
+                                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-[#1a1a1a] rounded-b-2xl z-20"></div>
+                                
+                                <!-- Phone Screen -->
+                                <div class="h-full flex flex-col bg-[#0f0f0f]">
+                                    <div class="p-6 pt-12 border-b border-white/5 bg-white/5 backdrop-blur-md">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-[var(--cyber-blue)] flex items-center justify-center font-bold text-[10px]">H</div>
+                                            <div>
+                                                <div class="text-[10px] font-bold text-white">HIKM AI Assistant</div>
+                                                <div class="text-[8px] text-[var(--cyber-blue)] animate-pulse">Processing...</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1 p-4 space-y-4 overflow-hidden relative" id="phone-chat-screen">
+                                        <!-- Messages will cycle here -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Metrics integrated near phone -->
+                            <div class="absolute -right-24 top-20 p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md metric-card z-30 hidden lg:block" data-speed="0.08">
+                                <div class="text-2xl font-black text-[var(--cyber-blue)]"><span class="counter" data-target="30">0</span>%</div>
+                                <div class="text-[8px] font-bold uppercase tracking-wider text-white/40">Конверсия</div>
+                            </div>
+                            <div class="absolute -left-24 bottom-20 p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md metric-card z-30 hidden lg:block" data-speed="0.03">
+                                <div class="text-2xl font-black text-[var(--electric-purple)]">24/7</div>
+                                <div class="text-[8px] font-bold uppercase tracking-wider text-white/40">Автоматизация</div>
+                            </div>
+                        </div>
+
+                        <!-- Right Side: AI Response Stream -->
+                        <div class="message-stream right-stream" id="bot-stream">
+                            <div class="flow-bubble bot" data-index="0">Подобрали 3 варианта ✅</div>
+                            <div class="flow-bubble bot" data-index="1">Завтра в 19:30 свободно 🕗</div>
+                            <div class="flow-bubble bot" data-index="2">Оплата подтверждена 💳</div>
+                        </div>
+
+                        <!-- SVG Connections -->
+                        <svg class="connector-svg" id="flow-connectors">
+                            <!-- Paths will be injected by JS -->
+                        </svg>
+                    </div>
+
+                    <div class="flex justify-center mt-12">
+                        <button class="flow-control px-6 py-2 rounded-full border border-white/10 bg-white/5 text-[10px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all" id="flow-toggle">
+                            Pause Animation
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Portfolio / Case Studies Section -->
+        <section id="portfolio" class="py-20 px-6 md:px-12 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto z-10 relative">
+                <div class="mb-16">
+                    <div class="text-[var(--cyber-blue)] font-bold tracking-[0.5em] text-[10px] mb-4 uppercase">PORTFOLIO // КЕЙСЫ</div>
+                    <h2 class="text-3xl md:text-5xl font-black font-sync uppercase leading-tight">ПРОЕКТЫ В <span class="text-transparent bg-clip-text bg-gradient-to-r from-[var(--cyber-blue)] to-white">ДЕЙСТВИИ</span></h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- КЕЙС 1 -->
+                    <div class="case-card group opacity-0 translate-y-10">
+                        <div>
+                            <div class="case-number">КЕЙС 01</div>
+                            <div class="case-tag">ArchiStruct</div>
+                            <div class="text-white/40 text-[10px] uppercase tracking-widest mb-6">Архитектура и реконструкция, Дубай</div>
+                            <h3 class="text-xl font-bold mb-4 uppercase leading-tight group-hover:text-[var(--cyber-blue)] transition-colors">Автоматизация лидогенерации</h3>
+                            <div class="space-y-4 text-sm text-white/60 leading-relaxed mb-8">
+                                <p><strong class="text-white">Задача:</strong> Автоматизация лидогенерации.</p>
+                                <p><strong class="text-white">Решение:</strong> Разработана и внедрена система автоматического сбора и обработки заявок.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="case-tech-tag">Автоматизация</span>
+                                <span class="case-tech-tag">B2B</span>
+                            </div>
+                            <div class="case-link">Подробнее →</div>
+                        </div>
+                    </div>
+
+                    <!-- КЕЙС 2 -->
+                    <div class="case-card group opacity-0 translate-y-10">
+                        <div>
+                            <div class="case-number">КЕЙС 02</div>
+                            <div class="case-tag">MIREX</div>
+                            <div class="text-white/40 text-[10px] uppercase tracking-widest mb-6">Дизайн эксклюзивных стендов</div>
+                            <h3 class="text-xl font-bold mb-4 uppercase leading-tight group-hover:text-[var(--cyber-blue)] transition-colors">AI-Трансформация Фото в Видео</h3>
+                            <div class="space-y-4 text-sm text-white/60 leading-relaxed mb-8">
+                                <p><strong class="text-white">Задача:</strong> Создание динамичного контента из статичных фото.</p>
+                                <p><strong class="text-white">Решение:</strong> Внедрено AI-решение для автоматического превращения фотографий в рекламные видеоролики.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="case-tech-tag">Искусственный интеллект</span>
+                                <span class="case-tech-tag">Медиа</span>
+                            </div>
+                            <div class="case-link">Подробнее →</div>
+                        </div>
+                    </div>
+
+                    <!-- КЕЙС 3 -->
+                    <div class="case-card group opacity-0 translate-y-10">
+                        <div>
+                            <div class="case-number">КЕЙС 03</div>
+                            <div class="case-tag">TENEX</div>
+                            <div class="text-white/40 text-[10px] uppercase tracking-widest mb-6">Стартап в обучении языкам</div>
+                            <h3 class="text-xl font-bold mb-4 uppercase leading-tight group-hover:text-[var(--cyber-blue)] transition-colors">Образовательная платформа</h3>
+                            <div class="space-y-4 text-sm text-white/60 leading-relaxed mb-8">
+                                <p><strong class="text-white">Задача:</strong> Запуск онлайн-платформы.</p>
+                                <p><strong class="text-white">Решение:</strong> Разработка и запуск современного образовательного веб-сайта.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="case-tech-tag">Веб-разработка</span>
+                                <span class="case-tech-tag">EdTech</span>
+                            </div>
+                            <div class="case-link">Подробнее →</div>
+                        </div>
+                    </div>
+
+                    <!-- КЕЙС 4 -->
+                    <div class="case-card group opacity-0 translate-y-10">
+                        <div>
+                            <div class="case-number">КЕЙС 04</div>
+                            <div class="case-tag">LEV STUDIO</div>
+                            <div class="text-white/40 text-[10px] uppercase tracking-widest mb-6">Чат-боты, WhatsApp API</div>
+                            <h3 class="text-xl font-bold mb-4 uppercase leading-tight group-hover:text-[var(--cyber-blue)] transition-colors">Интеллектуальный Чат-бот</h3>
+                            <div class="space-y-4 text-sm text-white/60 leading-relaxed mb-8">
+                                <p><strong class="text-white">Задача:</strong> Улучшение коммуникации с клиентами.</p>
+                                <p><strong class="text-white">Решение:</strong> Разработка чат-бота для записи, консультаций и напоминаний.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="case-tech-tag">Чат-боты</span>
+                                <span class="case-tech-tag">WhatsApp API</span>
+                            </div>
+                            <div class="case-link">Подробнее →</div>
+                        </div>
+                    </div>
+
+                    <!-- КЕЙС 5 -->
+                    <div class="case-card group opacity-0 translate-y-10">
+                        <div>
+                            <div class="case-number">КЕЙС 05</div>
+                            <div class="case-tag">FITNESMIXSTUDIO</div>
+                            <div class="text-white/40 text-[10px] uppercase tracking-widest mb-6">Фитнес-зал</div>
+                            <h3 class="text-xl font-bold mb-4 uppercase leading-tight group-hover:text-[var(--cyber-blue)] transition-colors">Система платежей</h3>
+                            <div class="space-y-4 text-sm text-white/60 leading-relaxed mb-8">
+                                <p><strong class="text-white">Задача:</strong> Внедрение безналичной оплаты и системы учета.</p>
+                                <p><strong class="text-white">Решение:</strong> Разработка кастомной системы оплаты с интеграцией эквайринга и CRM.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="case-tech-tag">FinTech</span>
+                                <span class="case-tech-tag">Платежные системы</span>
+                            </div>
+                            <div class="case-link">Подробнее →</div>
+                        </div>
+                    </div>
+
+                    <!-- КЕЙС 6 -->
+                    <div class="case-card group opacity-0 translate-y-10">
+                        <div>
+                            <div class="case-number">КЕЙС 06</div>
+                            <div class="case-tag">NOVA EDUCATION</div>
+                            <div class="text-white/40 text-[10px] uppercase tracking-widest mb-6">Образовательное агентство</div>
+                            <h3 class="text-xl font-bold mb-4 uppercase leading-tight group-hover:text-[var(--cyber-blue)] transition-colors">Автоматизация приема документов</h3>
+                            <div class="space-y-4 text-sm text-white/60 leading-relaxed mb-8">
+                                <p><strong class="text-white">Задача:</strong> Автоматизация приема документов.</p>
+                                <p><strong class="text-white">Решение:</strong> Создание системы для автоматизированной загрузки, проверки и распределения документов клиентов.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-auto">
+                            <div class="flex flex-wrap gap-2">
+                                <span class="case-tech-tag">Автоматизация процессов</span>
+                                <span class="case-tech-tag">CRM</span>
+                            </div>
+                            <div class="case-link">Подробнее →</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Decorative background elements -->
+            <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-[var(--cyber-blue)]/5 blur-[120px] rounded-full pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-[var(--electric-purple)]/5 blur-[120px] rounded-full pointer-events-none"></div>
+        </section>
+
+        <!-- CTA Section -->
+        <section id="cta-section" class="py-20 px-12 text-center relative overflow-hidden">
+            <div class="max-w-4xl mx-auto space-y-12 z-10 relative">
+                <h2 class="text-4xl md:text-6xl font-bold font-sync leading-tight uppercase">ГОТОВЫ К <br>МАСШТАБИРОВАНИЮ <span class="text-[var(--cyber-blue)]">БИЗНЕСА?</span></h2>
+                <div class="flex flex-col md:flex-row gap-6 justify-center">
+                    <a href="https://wa.me/77478504881" class="px-16 py-6 bg-[var(--cyber-blue)] text-black font-black tracking-[0.2em] text-[10px] rounded-sm hover:scale-105 transition-all duration-500 hover:shadow-[0_0_40px_rgba(0,242,255,0.4)]">
+                        СВЯЗАТЬСЯ В WHATSAPP
+                    </a>
+                    <button onclick="openModal()" class="px-16 py-6 border border-white/10 text-white font-black tracking-[0.2em] text-[10px] rounded-sm hover:bg-white hover:text-black transition-all duration-500 uppercase">
+                        УЗНАТЬ ПОДРОБНЕЕ
+                    </button>
+                </div>
+            </div>
+            <!-- Background Decoration -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-[radial-gradient(circle,rgba(188,0,255,0.05)_0%,transparent_60%)] pointer-events-none"></div>
+        </section>
+
+        <footer class="py-20 px-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-12 opacity-50 text-[9px] tracking-[0.4em] font-bold uppercase">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 flex items-center justify-center grayscale opacity-50">
+                    <img src="logo.png" alt="HIKM AI" class="max-w-full max-h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                    <span class="hidden font-sync text-[10px]">HIKM</span>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <div>© 2026 HIKM AI. ВСЕ СИСТЕМЫ АКТИВНЫ.</div>
+                    <div class="text-[7px]">г. Алматы, Казахстан</div>
+                </div>
+            </div>
+            <div class="flex gap-12">
+                <a href="https://wa.me/77478504881" class="flex items-center gap-2 hover:text-[var(--cyber-blue)] transition-colors">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.038 3.284l-.542 2.317 2.138-.541c.952.614 1.967.935 3.135.935 3.181 0 5.767-2.587 5.768-5.767 0-3.18-2.587-5.766-5.768-5.766zm3.29 8.12c-.144.405-.833.778-1.156.827-.323.05-1.108.182-2.314-.316-1.547-.638-2.541-2.214-2.618-2.315-.077-.102-.622-.826-.622-1.576 0-.751.393-1.12.532-1.27.14-.15.304-.188.405-.188.102 0 .203.001.291.006.091.005.213-.035.333.254.12.289.412 1.002.449 1.077.037.075.062.162.012.262-.05.101-.075.163-.151.252-.076.088-.16.197-.229.264-.076.075-.156.157-.067.31.089.152.395.651.848 1.056.583.521 1.074.682 1.226.758.152.076.241.063.33-.04.089-.102.381-.444.483-.596.102-.152.203-.127.342-.076.139.051.876.413 1.028.489.152.076.254.114.291.177.037.064.037.369-.107.774z"/></svg>
+                    WhatsApp: +7 747 850 4881
+                </a>
+            </div>
+            <div>STAY IN MOTION —></div>
+        </footer>
+    </main>
+
+    <style>
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .animate-shimmer {
+            animation: shimmer 8s infinite linear;
+        }
+    </style>
+
+    <!-- AI Modal Overlay -->
+    <div id="ai-modal-overlay">
+        <div class="modal-glass relative">
+            <div class="close-modal" onclick="closeModal()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </div>
+            
+            <div class="text-center mb-10">
+                <h3 class="text-2xl font-bold font-sync uppercase tracking-tighter mb-2">Обсудить <span class="text-[var(--cyber-blue)]">Проект</span></h3>
+                <p class="text-[9px] uppercase tracking-[0.4em] text-white/40">Оставьте контакты для связи</p>
+            </div>
+
+            <form id="ai-form" onsubmit="handleAIForm(event)">
+                <div class="neon-input-group">
+                    <label>Имя</label>
+                    <input type="text" class="neon-input" placeholder="Ваше имя" required>
+                </div>
+
+                <div class="neon-input-group">
+                    <label>Телефон</label>
+                    <input type="tel" class="neon-input" placeholder="+7 (___) ___-__-__" required>
+                </div>
+
+                <button type="submit" class="pulse-submit mt-4 uppercase">
+                    ОТПРАВИТЬ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Custom Cursor
+        const cursor = document.getElementById('cursor');
+        const follower = document.getElementById('cursor-follower');
+        
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0 });
+            gsap.to(follower, { x: e.clientX - 20, y: e.clientY - 20, duration: 0.3 });
+        });
+
+        // Three.js High-Speed Server Tunnel
+        let scene, camera, renderer, particles, connections, racks = [];
+        let athleteParticles;
+        const particleCount = 3000;
+        const athleteParticleCount = 500;
+        
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 3000);
+            camera.position.z = 600;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Digital Athlete (Cluster of energetic code particles)
+            const athleteGeometry = new THREE.BufferGeometry();
+            const athletePos = new Float32Array(athleteParticleCount * 3);
+            const athleteColors = new Float32Array(athleteParticleCount * 3);
+
+            for(let i = 0; i < athleteParticleCount; i++) {
+                athletePos[i * 3] = (Math.random() - 0.5) * 40;
+                athletePos[i * 3 + 1] = (Math.random() - 0.5) * 100;
+                athletePos[i * 3 + 2] = (Math.random() - 0.5) * 40;
+
+                athleteColors[i * 3] = 1; // White/Cyan core
+                athleteColors[i * 3 + 1] = 1;
+                athleteColors[i * 3 + 2] = 1;
+            }
+
+            athleteGeometry.setAttribute('position', new THREE.BufferAttribute(athletePos, 3));
+            athleteGeometry.setAttribute('color', new THREE.BufferAttribute(athleteColors, 3));
+
+            const athleteMaterial = new THREE.PointsMaterial({
+                size: 2,
+                vertexColors: true,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending
+            });
+
+            athleteParticles = new THREE.Points(athleteGeometry, athleteMaterial);
+            scene.add(athleteParticles);
+
+            // Server Racks (Tunnel)
+            const rackGeometry = new THREE.BoxGeometry(40, 150, 20);
+            const rackMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0x111111, 
+                wireframe: false,
+                transparent: true,
+                opacity: 0.4
+            });
+
+            for(let i = 0; i < 40; i++) {
+                const rack = new THREE.Mesh(rackGeometry, rackMaterial);
+                const side = i % 2 === 0 ? 1 : -1;
+                rack.position.x = 400 * side;
+                rack.position.y = (Math.random() - 0.5) * 400;
+                rack.position.z = -i * 100;
+                
+                // Add glowing accents to racks
+                const accentGeo = new THREE.PlaneGeometry(2, 140);
+                const accentMat = new THREE.MeshBasicMaterial({ color: 0x00f2ff, transparent: true, opacity: 0.5 });
+                const accent = new THREE.Mesh(accentGeo, accentMat);
+                accent.position.x = side * 21;
+                rack.add(accent);
+                
+                scene.add(rack);
+                racks.push(rack);
+            }
+
+            // Speed Particles (Code Lines)
+            const geometry = new THREE.BufferGeometry();
+            const posArray = new Float32Array(particleCount * 3);
+            const colorArray = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = 200 + Math.random() * 400;
+                const z = (Math.random() - 0.5) * 2000;
+                
+                posArray[i * 3] = Math.cos(angle) * radius;
+                posArray[i * 3 + 1] = Math.sin(angle) * radius;
+                posArray[i * 3 + 2] = z;
+
+                const color = new THREE.Color();
+                const rand = Math.random();
+                if (rand > 0.7) {
+                    color.setHex(0x00f2ff); // Cyber Blue
+                } else if (rand > 0.4) {
+                    color.setHex(0xbc00ff); // Electric Purple
+                } else {
+                    color.setHex(0x39ff14); // Neon Green
+                }
+                
+                colorArray[i * 3] = color.r;
+                colorArray[i * 3 + 1] = color.g;
+                colorArray[i * 3 + 2] = color.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 1.5,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            // Connections (Neural Net Layers)
+            const lineGeometry = new THREE.BufferGeometry();
+            const lineMaterial = new THREE.LineBasicMaterial({
+                color: 0x00f2ff,
+                transparent: true,
+                opacity: 0.1,
+                blending: THREE.AdditiveBlending
+            });
+            connections = new THREE.LineSegments(lineGeometry, lineMaterial);
+            scene.add(connections);
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.005;
+            const positions = particles.geometry.attributes.position.array;
+            const athletePos = athleteParticles.geometry.attributes.position.array;
+            
+            // Athlete Sprinting Animation
+            athleteParticles.position.y = Math.sin(time * 2) * 10; // Bobbing
+            athleteParticles.position.x = Math.cos(time * 0.5) * 5; // Slight side sway
+            
+            for(let i = 0; i < athleteParticleCount; i++) {
+                // Individual particle "jitter" for energy effect
+                athletePos[i * 3] += (Math.random() - 0.5) * 2;
+                athletePos[i * 3 + 1] += (Math.random() - 0.5) * 2;
+                
+                // Keep particles within a "humanoid" bounding box
+                if(Math.abs(athletePos[i * 3]) > 30) athletePos[i * 3] *= 0.9;
+                if(Math.abs(athletePos[i * 3 + 1]) > 80) athletePos[i * 3 + 1] *= 0.9;
+            }
+            athleteParticles.geometry.attributes.position.needsUpdate = true;
+
+            // Camera bobbing for speed feel
+            camera.position.y = Math.sin(time * 2) * 5;
+            camera.position.x = Math.cos(time) * 2;
+            
+            // High-speed tunnel movement
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3 + 2] += 35; // Increased speed for "sprinting" feel
+                if (positions[i * 3 + 2] > 1000) {
+                    positions[i * 3 + 2] = -2000;
+                }
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+            
+            // Rack movement
+            racks.forEach(rack => {
+                rack.position.z += 35;
+                if (rack.position.z > 1000) {
+                    rack.position.z = -2000;
+                }
+            });
+
+            particles.rotation.z += 0.002;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // GSAP Animations
+        gsap.registerPlugin(ScrollTrigger);
+
+        function initAnimations() {
+            // Background Data Streams (Motion Blur Effect)
+            const hero = document.querySelector('section');
+            for(let i = 0; i < 15; i++) {
+                const stream = document.createElement('div');
+                stream.className = 'data-stream';
+                stream.style.left = Math.random() * 100 + 'vw';
+                stream.style.top = Math.random() * 100 + 'vh';
+                stream.style.opacity = Math.random() * 0.4;
+                hero.appendChild(stream);
+                
+                gsap.to(stream, {
+                    y: '150vh',
+                    duration: 0.5 + Math.random() * 1,
+                    repeat: -1,
+                    ease: "none",
+                    delay: Math.random() * 2
+                });
+            }
+
+            // Hero Typography Reveal
+            gsap.to('.kinetic-word', {
+                opacity: 1,
+                y: 0,
+                skewY: 0,
+                filter: 'blur(0px)',
+                duration: 2,
+                stagger: {
+                    each: 0.1,
+                    from: "random"
+                },
+                ease: "expo.out",
+                delay: 0.8
+            });
+
+            gsap.to('.hero-sub', { opacity: 1, y: 0, duration: 1.5, delay: 0.5, ease: "power4.out" });
+            gsap.to('.hero-desc', { opacity: 1, y: 0, duration: 1.5, delay: 1.5, ease: "power4.out" });
+            gsap.to('.hero-btns', { opacity: 1, y: 0, duration: 1.5, delay: 1.8, ease: "power4.out" });
+            
+            // Floating Cards Reveal & Fly Forward on Scroll
+            gsap.to('.floating-card', {
+                opacity: 1,
+                y: 0,
+                duration: 2,
+                delay: 2.2,
+                stagger: 0.3,
+                ease: "power4.out"
+            });
+
+            gsap.utils.toArray('.floating-card').forEach(card => {
+                gsap.to(card, {
+                    scale: 1.5,
+                    z: 300,
+                    y: -200,
+                    opacity: 0,
+                    filter: 'blur(10px)',
+                    scrollTrigger: {
+                        trigger: 'body',
+                        start: "top top",
+                        end: "50% top",
+                        scrub: 1
+                    }
+                });
+            });
+
+            // Scroll Parallax for Three.js particles
+
+            // Service Cards Reveal
+            gsap.to('.service-floating-card', {
+                opacity: 1,
+                x: 0,
+                scrollTrigger: {
+                    trigger: "#services",
+                    start: "top 60%",
+                },
+                duration: 1.5,
+                ease: "expo.out"
+            });
+
+            // Parallax for sections
+            document.querySelectorAll('section').forEach(section => {
+                const depth = section.dataset.depth || 0.2;
+                gsap.to(section, {
+                    y: -100 * depth,
+                    scrollTrigger: {
+                        trigger: section,
+                        scrub: true
+                    }
+                });
+            });
+
+            // Case Studies Reveal Animation
+            gsap.to('.case-card', {
+                opacity: 1,
+                y: 0,
+                duration: 1.2,
+                stagger: 0.2,
+                ease: "power4.out",
+                scrollTrigger: {
+                    trigger: "#portfolio",
+                    start: "top 70%",
+                    toggleActions: "play none none none"
+                }
+            });
+        }
+
+        // Bioluminescent Data Streams
+        function createDataStreams() {
+            const container = document.body;
+            for (let i = 0; i < 25; i++) {
+                const stream = document.createElement('div');
+                stream.className = 'data-stream';
+                stream.style.left = Math.random() * 100 + 'vw';
+                stream.style.top = -200 + 'px';
+                container.appendChild(stream);
+                
+                const duration = 1 + Math.random() * 2;
+                gsap.to(stream, {
+                    y: window.innerHeight + 600,
+                    duration: duration,
+                    repeat: -1,
+                    ease: "power2.in",
+                    delay: Math.random() * 5,
+                    opacity: Math.random() * 0.5
+                });
+            }
+        }
+
+        // WhatsApp Widget Logic
+        let waOpened = false;
+        let dialogueStarted = false;
+
+        function toggleWA() {
+            const win = document.getElementById('wa-window');
+            waOpened = !waOpened;
+            win.classList.toggle('active', waOpened);
+            
+            if (waOpened && !dialogueStarted) {
+                startWADialogue();
+                dialogueStarted = true;
+            }
+        }
+
+        function addWAMessage(text, type = 'bot') {
+            const container = document.getElementById('wa-messages');
+            const msg = document.createElement('div');
+            msg.className = `wa-msg ${type}`;
+            msg.innerHTML = text;
+            container.appendChild(msg);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function startWADialogue() {
+            const messages = [
+                { text: "Система HIKM AI активирована. Чем я могу помочь?", type: 'bot', delay: 1000 },
+                { text: "ЗАПРОС: Автоматизация отдела продаж", type: 'system', delay: 1500 },
+                { text: "Анализирую структуру данных... <span class='text-[#25D366]'>✔</span>", type: 'bot', delay: 800 },
+                { text: "Проверка интеграции CRM... <span class='text-[#25D366]'>✔</span>", type: 'bot', delay: 1000 },
+                { text: "ОПТИМИЗАЦИЯ ЗАВЕРШЕНА. Готов к масштабированию. <span class='text-[#25D366]'>✔</span>", type: 'system', delay: 1200 },
+                { text: "Хотите обсудить ваш проект? Напишите мне прямо сейчас!", type: 'bot', delay: 1500 }
+            ];
+
+            for (const msg of messages) {
+                await new Promise(resolve => setTimeout(resolve, msg.delay));
+                addWAMessage(msg.text, msg.type);
+            }
+        }
+
+        // Phone Flow Logic
+        let flowPaused = false;
+        let flowCycleIndex = 0;
+
+        function initPhoneFlow() {
+            const phoneChatScreen = document.getElementById('phone-chat-screen');
+            const userBubbles = document.querySelectorAll('#user-stream .flow-bubble');
+            const botBubbles = document.querySelectorAll('#bot-stream .flow-bubble');
+            const flowConnectors = document.getElementById('flow-connectors');
+
+            function createFlowPaths() {
+                if (!flowConnectors) return;
+                flowConnectors.innerHTML = '';
+                const phoneWrap = document.querySelector('.phone-mockup-wrap');
+                if (!phoneWrap) return;
+                const phoneRect = phoneWrap.getBoundingClientRect();
+                const containerRect = document.querySelector('.flow-container').getBoundingClientRect();
+
+                userBubbles.forEach((bubble, i) => {
+                    const bRect = bubble.getBoundingClientRect();
+                    const startX = bRect.right - containerRect.left;
+                    const startY = bRect.top + bRect.height/2 - containerRect.top;
+                    const endX = phoneRect.left - containerRect.left;
+                    const endY = phoneRect.top + phoneRect.height/2 - containerRect.top;
+
+                    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    const d = `M ${startX} ${startY} C ${startX + 50} ${startY}, ${endX - 50} ${endY}, ${endX} ${endY}`;
+                    path.setAttribute("d", d);
+                    path.setAttribute("class", "flow-line user");
+                    path.setAttribute("id", `user-path-${i}`);
+                    flowConnectors.appendChild(path);
+                });
+
+                botBubbles.forEach((bubble, i) => {
+                    const bRect = bubble.getBoundingClientRect();
+                    const startX = phoneRect.right - containerRect.left;
+                    const startY = phoneRect.top + phoneRect.height/2 - containerRect.top;
+                    const endX = bRect.left - containerRect.left;
+                    const endY = bRect.top + bRect.height/2 - containerRect.top;
+
+                    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    const d = `M ${startX} ${startY} C ${startX + 50} ${startY}, ${endX - 50} ${endY}, ${endX} ${endY}`;
+                    path.setAttribute("d", d);
+                    path.setAttribute("class", "flow-line bot");
+                    path.setAttribute("id", `bot-path-${i}`);
+                    flowConnectors.appendChild(path);
+                });
+            }
+
+            async function animateFlowStep(index) {
+                if (flowPaused) return;
+
+                // 1. User Message Appears
+                const uBubble = userBubbles[index];
+                gsap.to(uBubble, { opacity: 1, y: 0, duration: 0.5 });
+
+                // 2. Particle flows to phone
+                createFlowParticle(`user-path-${index}`, 'user');
+                await new Promise(r => setTimeout(r, 1000));
+
+                // 3. Show in phone screen
+                const uPhoneMsg = document.createElement('div');
+                uPhoneMsg.className = 'bg-[var(--cyber-blue)] text-black p-3 rounded-2xl rounded-tr-none text-[9px] font-bold self-end ml-auto max-w-[80%] opacity-0 translate-y-2';
+                uPhoneMsg.innerHTML = uBubble.innerHTML;
+                phoneChatScreen.appendChild(uPhoneMsg);
+                gsap.to(uPhoneMsg, { opacity: 1, y: 0, duration: 0.3 });
+                phoneChatScreen.scrollTop = phoneChatScreen.scrollHeight;
+                await new Promise(r => setTimeout(r, 1000));
+
+                // 4. Typing indicator
+                const typing = document.createElement('div');
+                typing.className = 'bg-white/5 p-3 rounded-2xl rounded-tl-none text-white/40 text-[9px] self-start flex gap-1';
+                typing.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+                phoneChatScreen.appendChild(typing);
+                phoneChatScreen.scrollTop = phoneChatScreen.scrollHeight;
+                await new Promise(r => setTimeout(r, 1500));
+                typing.remove();
+
+                // 5. Bot Response in phone
+                const bBubble = botBubbles[index];
+                const bPhoneMsg = document.createElement('div');
+                bPhoneMsg.className = 'bg-white/10 text-white p-3 rounded-2xl rounded-tl-none text-[9px] self-start max-w-[80%] opacity-0 translate-y-2';
+                bPhoneMsg.innerHTML = bBubble.innerHTML;
+                phoneChatScreen.appendChild(bPhoneMsg);
+                gsap.to(bPhoneMsg, { opacity: 1, y: 0, duration: 0.3 });
+                phoneChatScreen.scrollTop = phoneChatScreen.scrollHeight;
+
+                // 6. Particle flows from phone
+                createFlowParticle(`bot-path-${index}`, 'bot');
+                await new Promise(r => setTimeout(r, 1000));
+
+                // 7. Bot Bubble Appears
+                gsap.to(bBubble, { opacity: 1, y: 0, duration: 0.5 });
+                await new Promise(r => setTimeout(r, 3000));
+
+                // 8. Reset for next
+                if (index === userBubbles.length - 1) {
+                    gsap.to([...userBubbles, ...botBubbles], { opacity: 0, y: 20, duration: 1 });
+                    await new Promise(r => setTimeout(r, 1000));
+                    phoneChatScreen.innerHTML = '';
+                    flowCycleIndex = 0;
+                } else {
+                    flowCycleIndex++;
+                }
+
+                animateFlowStep(flowCycleIndex);
+            }
+
+            function createFlowParticle(pathId, type) {
+                const path = document.getElementById(pathId);
+                if (!path) return;
+                const particle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                particle.setAttribute("r", "3");
+                particle.setAttribute("class", "flow-particle");
+                particle.style.fill = type === 'user' ? 'var(--cyber-blue)' : 'var(--neon-green)';
+                flowConnectors.appendChild(particle);
+
+                gsap.to(particle, {
+                    duration: 1.5,
+                    motionPath: {
+                        path: path,
+                        align: path,
+                        autoRotate: true,
+                        alignOrigin: [0.5, 0.5]
+                    },
+                    onComplete: () => {
+                        particle.remove();
+                        path.classList.add('active');
+                        setTimeout(() => path.classList.remove('active'), 2000);
+                    }
+                });
+            }
+
+            const toggleBtn = document.getElementById('flow-toggle');
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', (e) => {
+                    flowPaused = !flowPaused;
+                    e.target.textContent = flowPaused ? 'Resume Animation' : 'Pause Animation';
+                    if (!flowPaused) animateFlowStep(flowCycleIndex);
+                });
+            }
+
+            // Initialize
+            createFlowPaths();
+            animateFlowStep(0);
+            window.addEventListener('resize', createFlowPaths);
+        }
+
+        function startServiceChat() {
+            initPhoneFlow();
+
+            // Init Counter Animation
+            const counters = document.querySelectorAll('.counter');
+            const observerOptions = { threshold: 0.5 };
+            
+            const counterObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const target = entry.target;
+                        const goal = parseInt(target.dataset.target);
+                        let current = 0;
+                        const duration = 2000;
+                        const increment = goal / (duration / 16);
+                        
+                        const updateCounter = () => {
+                            current += increment;
+                            if (current < goal) {
+                                target.textContent = Math.floor(current);
+                                requestAnimationFrame(updateCounter);
+                            } else {
+                                target.textContent = goal;
+                            }
+                        };
+                        updateCounter();
+                        counterObserver.unobserve(target);
+                    }
+                });
+            }, observerOptions);
+
+            counters.forEach(c => counterObserver.observe(c));
+
+            // Init Parallax for Phone and Metric Cards
+            window.addEventListener('scroll', () => {
+                const scrolled = window.pageYOffset;
+                const phone = document.querySelector('.phone-parallax');
+                const metrics = document.querySelectorAll('.metric-card');
+                
+                if (phone) {
+                    const speed = parseFloat(phone.dataset.speed);
+                    const section = phone.closest('section');
+                    const rect = section.getBoundingClientRect();
+                    const offset = window.innerHeight - rect.top;
+                    
+                    if (offset > 0 && rect.bottom > 0) {
+                        gsap.to(phone, {
+                            y: offset * speed * 0.5,
+                            duration: 0.5,
+                            ease: "power1.out"
+                        });
+                        
+                        metrics.forEach(card => {
+                            const cardSpeed = parseFloat(card.dataset.speed);
+                            gsap.to(card, {
+                                y: offset * cardSpeed * 0.5,
+                                duration: 0.5,
+                                ease: "power1.out"
+                            });
+                        });
+                    }
+                }
+            });
+        }
+
+        // Modal Logic
+        function openModal() {
+            document.getElementById('ai-modal-overlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('ai-modal-overlay').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function handleAIForm(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            
+            btn.innerText = 'ОБРАБОТКА...';
+            btn.style.opacity = '0.7';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                btn.innerText = 'УСПЕШНО ЗАПУЩЕНО ✔';
+                btn.style.background = '#25D366';
+                
+                setTimeout(() => {
+                    closeModal();
+                    // Reset form
+                    e.target.reset();
+                    btn.innerText = originalText;
+                    btn.style.background = '';
+                    btn.style.opacity = '';
+                    btn.disabled = false;
+                }, 2000);
+            }, 1500);
+        }
+
+        // Custom Cursor Logic
+        function initCursor() {
+            const cursor = document.querySelector('.custom-cursor');
+            const glow = document.querySelector('.cursor-glow');
+            
+            let mouseX = 0;
+            let mouseY = 0;
+            let cursorX = 0;
+            let cursorY = 0;
+            let glowX = 0;
+            let glowY = 0;
+
+            window.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                
+                // Create trail particles occasionally
+                if (Math.random() > 0.8) {
+                    createTrail(mouseX, mouseY);
+                }
+            });
+
+            function createTrail(x, y) {
+                const trail = document.createElement('div');
+                trail.className = 'cursor-trail';
+                trail.style.left = x + 'px';
+                trail.style.top = y + 'px';
+                document.body.appendChild(trail);
+                
+                setTimeout(() => {
+                    trail.style.transform = 'scale(0)';
+                    trail.style.opacity = '0';
+                    setTimeout(() => trail.remove(), 500);
+                }, 50);
+            }
+
+            function animate() {
+                // Smooth follow for cursor
+                cursorX += (mouseX - cursorX) * 0.2;
+                cursorY += (mouseY - cursorY) * 0.2;
+                cursor.style.left = cursorX + 'px';
+                cursor.style.top = cursorY + 'px';
+                cursor.style.transform = `translate(-50%, -50%)`;
+
+                // Lagging follow for glow
+                glowX += (mouseX - glowX) * 0.1;
+                glowY += (mouseY - glowY) * 0.1;
+                glow.style.left = glowX + 'px';
+                glow.style.top = glowY + 'px';
+                glow.style.transform = `translate(-50%, -50%)`;
+
+                requestAnimationFrame(animate);
+            }
+            animate();
+
+            // Handle hover state for all interactive elements
+            const updateLinks = () => {
+                const links = document.querySelectorAll('a, button, .case-card, .neon-input, .group, input, select, [role="button"]');
+                links.forEach(link => {
+                    if (link.dataset.cursorBound) return;
+                    link.dataset.cursorBound = "true";
+                    
+                    link.addEventListener('mouseenter', () => {
+                        cursor.classList.add('active');
+                        gsap.to(glow, { scale: 1.5, duration: 0.3, background: 'radial-gradient(circle, rgba(0, 242, 255, 0.4) 0%, transparent 70%)' });
+                    });
+                    link.addEventListener('mouseleave', () => {
+                        cursor.classList.remove('active');
+                        gsap.to(glow, { scale: 1, duration: 0.3, background: 'radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%)' });
+                    });
+                });
+            };
+
+            updateLinks();
+            // Periodically check for new elements (e.g., from chat simulator)
+            setInterval(updateLinks, 1000);
+        }
+
+        window.onload = () => {
+            initThree();
+            initAnimations();
+            createDataStreams();
+            initCursor();
+            startServiceChat();
+            
+            // Mouse Parallax for Floating Cards
+            document.addEventListener('mousemove', (e) => {
+                const cards = document.querySelectorAll('.floating-card, .service-floating-card');
+                const x = (window.innerWidth / 2 - e.clientX) / 20;
+                const y = (window.innerHeight / 2 - e.clientY) / 20;
+                
+                cards.forEach(card => {
+                    const speed = card.dataset.speed || 0.1;
+                    gsap.to(card, {
+                        x: x * speed * 50,
+                        y: y * speed * 50,
+                        duration: 1,
+                        ease: "power2.out"
+                    });
+                });
+            });
+        };
+    </script>
+</body>
+</html>
